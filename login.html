@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RideLog Pilot | ログイン試作</title><style>body{font:16px system-ui,sans-serif;background:#101820;color:#f3f5f7;margin:0}main{max-width:420px;margin:8vh auto;padding:24px}button,input{box-sizing:border-box;width:100%;padding:14px;margin:8px 0;border-radius:10px;font:inherit}button{background:#d9ebf5;color:#14202b;border:0}input{border:1px solid #8794a1}small{color:#b9c5d0}button:disabled{opacity:.5}</style></head><body><main><h1>RideLog Pilot 2.0</h1><p>無料版・認証テスト</p><section id="guest"><form id="emailForm"><label for="email">メールアドレス</label><input id="email" type="email" autocomplete="email" required><button>ログインリンクを送信</button></form><button id="pass">パスキーでログイン</button></section><section id="member" hidden><p>ログイン済み</p><button id="register">パスキーを登録</button><button id="logout">ログアウト</button></section><p id="status" role="status" aria-live="polite"></p><small>開発版です。乗務データはまだ同期されません。公開前に認証設定と実機テストが必要です。</small></main><script type="module">
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0/+esm';
+const client=createClient('https://mjmfyhgqmtghaawuwxgq.supabase.co','sb_publishable_m2yGGTwqV6mzyo1sf5khiQ_ZlCCxg0l',{auth:{experimental:{passkey:true},storageKey:'ridelog-beta-auth'}});
+const el=id=>document.getElementById(id);
+function show(session){el('guest').hidden=!!session;el('member').hidden=!session;}
+async function run(fn,message){const buttons=[...document.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);try{const result=await fn();if(result.error)throw result.error;el('status').textContent=message;}catch(e){el('status').textContent='操作できませんでした。認証設定や通信状況を確認して再試行してください。';}finally{buttons.forEach(b=>b.disabled=false);}}
+client.auth.onAuthStateChange((_event,session)=>show(session));
+const {data,error}=await client.auth.getSession();show(data?.session);if(error)el('status').textContent='セッションを確認できませんでした。';
+el('emailForm').onsubmit=e=>{e.preventDefault();run(()=>client.auth.signInWithOtp({email:el('email').value.trim(),options:{emailRedirectTo:location.origin+location.pathname}}),'メールを確認してください。');};
+el('pass').onclick=()=>run(()=>client.auth.signInWithPasskey(),'ログインしました。');
+el('register').onclick=()=>run(()=>client.auth.registerPasskey(),'パスキーを登録しました。');
+el('logout').onclick=()=>run(()=>client.auth.signOut(),'ログアウトしました。');
+</script></body></html>
