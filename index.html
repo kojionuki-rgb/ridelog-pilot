@@ -331,6 +331,24 @@ html[data-theme="dark"] .badge.type-other{background:#9ca3af;color:#17202a}
 }
 
 .print-sheet{display:none}
+#printPreview[hidden]{display:none!important}
+@media screen{
+  body.preview-standard,body.preview-private{background:#edf0f3;color:#17212b;padding:0}
+  body.preview-standard .app,body.preview-private .app,
+  body.preview-standard .bottom,body.preview-private .bottom{display:none!important}
+  #printPreview{position:sticky;top:0;z-index:100;background:#fff;color:#17212b;padding:12px 14px;border-bottom:1px solid #cfd6dd}
+  #printPreview .preview-buttons{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  #printPreview .preview-buttons button{border:1px solid #ccd5dc;border-radius:10px;padding:12px 18px;font-size:15px;font-weight:700;cursor:pointer;background:#edf0f3;color:#17212b}
+  #printPreview .preview-buttons .preview-print{background:#0866c6;color:white;border-color:#0866c6}
+  #printPreview p{font-size:12px;line-height:1.5;margin:8px 0 0}
+  body.preview-standard #printPreviewContent,body.preview-private #printPreviewContent{overflow-x:auto;padding:12px 8px 24px}
+  body.preview-standard #printSheet,body.preview-private #privateReport{display:block;background:#fff;color:#000;box-sizing:border-box;width:100%;min-width:680px;max-width:800px;margin:0 auto;padding:16px;font-family:"Yu Gothic","Hiragino Sans",sans-serif}
+  .print-sheet h1{text-align:center;font-size:20px;margin:0 0 6px}
+  .print-sheet table{border-collapse:collapse;width:100%;table-layout:fixed}
+  .print-sheet th,.print-sheet td{border:1px solid #000;padding:4px;font-size:10px;height:22px;overflow-wrap:anywhere}
+  .print-sheet th{background:#f2f2f2}
+  .print-footer{margin-top:8px;font-size:10px;line-height:1.8}
+}
 @page{size:A4 portrait;margin:8mm}
 @media print{
   body{background:#fff}
@@ -344,6 +362,9 @@ html[data-theme="dark"] .badge.type-other{background:#9ca3af;color:#17202a}
   .print-meta th{background:#f2f2f2}
   .print-log th{background:#f2f2f2;font-weight:700}
   .print-log td{height:20px}
+  .print-sheet tr{break-inside:avoid;page-break-inside:avoid}
+  .print-sheet thead{display:table-header-group}
+  .print-sheet td{overflow-wrap:anywhere}
   .print-footer{margin-top:8px;font-size:9px;line-height:1.8}
 }
 
@@ -477,6 +498,15 @@ html[data-theme="dark"] .badge.type-other{background:#9ca3af;color:#17202a}
 </div>
 
 
+<section id="printPreview" class="no-print" hidden>
+  <div class="preview-buttons">
+    <button type="button" onclick="closePrintPreview()">← 戻る</button>
+    <button type="button" class="preview-print" onclick="requestPrint()">PDF・印刷</button>
+    <strong>日報プレビュー</strong>
+  </div>
+  <p>表は横にスクロールできます。印刷が開かない場合はSafariで開き直し、共有メニューの「プリント」をお試しください。</p>
+</section>
+<div id="printPreviewContent">
 <section id="printSheet" class="print-sheet">
   <h1>RideLog 乗務日報</h1>
   <table class="print-meta">
@@ -540,6 +570,7 @@ html[data-theme="dark"] .badge.type-other{background:#9ca3af;color:#17202a}
     <tbody id="privateRows"></tbody>
   </table>
 </section>
+</div>
 
 <nav id="rideNav" class="bottom no-print" style="display:none">
   <button class="nav active" onclick="window.scrollTo({top:0,behavior:'smooth'})">ホーム</button>
@@ -926,7 +957,7 @@ function renderPrintSheet(){
   $('pToll').textContent=yen(toll);
   const rows=[...state.trips];
   while(rows.length<26) rows.push(null);
-  $('printRows').innerHTML=rows.slice(0,26).map((t,i)=>t?`
+  $('printRows').innerHTML=rows.map((t,i)=>t?`
     <tr><td>${i+1}</td><td>${escapeHtml(t.type||'')}</td><td>${escapeHtml(t.start||'')}</td><td>${escapeHtml(t.pickup||'')}</td>
     <td>${escapeHtml(t.end||'')}</td><td>${escapeHtml(t.dropoff||'')}</td><td>${escapeHtml(t.pax||'')}</td><td>${yen(t.toll||0)}</td><td>${yen(t.fare||0)}</td></tr>`:
     `<tr><td>${i+1}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join('');
@@ -956,26 +987,43 @@ function renderPrivateReport(){
   const pax=state.trips.reduce((a,t)=>a+(Number(t.pax)||0),0);
   $('prCount').textContent=state.trips.length; $('prIncome').textContent=yen(total); $('prPax').textContent=pax+'人';
   const rows=[...state.trips]; while(rows.length<18) rows.push(null);
-  $('privateRows').innerHTML=rows.slice(0,18).map((t,i)=>t?`<tr><td>${i+1}</td><td>${escapeHtml(String(t.pax||''))}</td><td class="left">${escapeHtml(t.pickup||'')}</td><td class="left">${escapeHtml(t.dropoff||'')}</td><td>${escapeHtml(t.end||'')}</td><td>${yen(t.fare||0)}</td><td class="left">${escapeHtml(t.note||'')}</td></tr>`:`<tr><td>${i+1}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join('');
+  $('privateRows').innerHTML=rows.map((t,i)=>t?`<tr><td>${i+1}</td><td>${escapeHtml(String(t.pax||''))}</td><td class="left">${escapeHtml(t.pickup||'')}</td><td class="left">${escapeHtml(t.dropoff||'')}</td><td>${escapeHtml(t.end||'')}</td><td>${yen(t.fare||0)}</td><td class="left">${escapeHtml(t.note||'')}</td></tr>`:`<tr><td>${i+1}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join('');
+}
+let previewScrollY=0;
+function openPrintPreview(kind){
+  previewScrollY=window.scrollY;
+  document.body.classList.remove('print-standard','print-private','preview-standard','preview-private');
+  document.body.classList.add('print-'+kind,'preview-'+kind);
+  $('printPreview').hidden=false;
+  window.scrollTo(0,0);
+}
+function closePrintPreview(){
+  document.body.classList.remove('print-standard','print-private','preview-standard','preview-private');
+  $('printPreview').hidden=true;
+  if(!blocked) window.scrollTo(0,previewScrollY);
 }
 function printPrivateReport(){
-  renderPrivateReport(); privateReportDialog.close();
-  document.body.classList.remove('print-standard'); document.body.classList.add('print-private');
-  setTimeout(()=>window.print(),80);
+  if(!user||!record||blocked)return;
+  renderPrivateReport(); $('privateReportDialog').close();
+  openPrintPreview('private');
 }
-
 function printReport(){
-  renderPrintSheet();
-  document.body.classList.remove('print-private'); document.body.classList.add('print-standard');
-  try{
-    window.print();
-  }catch(e){
-    alert('印刷画面を開けませんでした。Safariで開き直して再度お試しください。');
-  }
+  if(!user||!record||blocked)return;
+  renderPrintSheet(); openPrintPreview('standard');
 }
-
-window.addEventListener('beforeprint',()=>{if(document.body.classList.contains('print-private')) renderPrivateReport(); else renderPrintSheet()});
-window.addEventListener('afterprint',()=>document.body.classList.remove('print-standard','print-private'));
+function requestPrint(){
+  if(!user||!record||blocked)return;
+  try{window.print()}catch(e){alert('印刷画面を開けませんでした。Safariの共有メニューからプリントをお試しください。')}
+}
+window.addEventListener('beforeprint',()=>{
+  if(!user||!record||blocked)return;
+  if(document.body.classList.contains('print-private'))renderPrivateReport();
+  else{document.body.classList.add('print-standard');renderPrintSheet()}
+});
+window.addEventListener('afterprint',()=>{
+  if(!document.body.classList.contains('preview-standard')&&!document.body.classList.contains('preview-private'))
+    document.body.classList.remove('print-standard','print-private');
+});
 
 document.querySelectorAll('input,select,textarea').forEach(el=>el.addEventListener('change',save));
 
@@ -1059,7 +1107,7 @@ if(window.matchMedia){
 }
 
 applyTheme(localStorage.getItem(THEME_KEY)||'auto');
-async function boot(){try{cloud=await import('/cloud.js');user=await cloud.getUser();$('accountIdentity').textContent=accountLabel(user);cloud.client.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||(session?.user&&session.user.id!==user.id)){blocked=true;clearTimeout(timer);$('rideApp').style.display='none';$('rideNav').style.display='none';$('accountIdentity').textContent='';location.replace('/login')}});const chosen=new URLSearchParams(location.search).get('date');await loadDay(cloud.validDate(chosen)?chosen:localStorage.getItem(cloud.prefix(user.id)+'current')||cloud.today());$('authGate').hidden=true;$('rideApp').style.display='';$('rideNav').style.display='';}catch(e){$('authGate').textContent='乗務記録を開けませんでした。';const a=document.createElement('a');a.href='/login';a.textContent=' ログイン画面へ';$('authGate').append(a);}}
+async function boot(){try{cloud=await import('/cloud.js');user=await cloud.getUser();$('accountIdentity').textContent=accountLabel(user);cloud.client.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||(session?.user&&session.user.id!==user.id)){blocked=true;clearTimeout(timer);closePrintPreview();$('rideApp').style.display='none';$('rideNav').style.display='none';$('accountIdentity').textContent='';location.replace('/login')}});const chosen=new URLSearchParams(location.search).get('date');await loadDay(cloud.validDate(chosen)?chosen:localStorage.getItem(cloud.prefix(user.id)+'current')||cloud.today());$('authGate').hidden=true;$('rideApp').style.display='';$('rideNav').style.display='';}catch(e){$('authGate').textContent='乗務記録を開けませんでした。';const a=document.createElement('a');a.href='/login';a.textContent=' ログイン画面へ';$('authGate').append(a);}}
 boot();
 $('wakeMode').value=currentWakeMode();
 applyTypeSelectColor($('type'));
