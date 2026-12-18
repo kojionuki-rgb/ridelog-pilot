@@ -22,6 +22,8 @@ button,input,select,textarea{font:inherit}
 button{cursor:pointer}
 .app{max-width:1180px;margin:auto;padding:calc(14px + env(safe-area-inset-top)) 14px calc(86px + env(safe-area-inset-bottom))}
 header{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:14px}
+.account-status{font-size:14px;line-height:1.45;color:var(--ink);overflow-wrap:anywhere;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.account-status strong{font-weight:700}
 h1{margin:0;font-size:clamp(23px,3vw,34px)}
 small,.muted{color:var(--muted)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
@@ -365,7 +367,7 @@ html[data-theme="dark"] .badge.type-other{background:#4b5563;color:#fff}
   <div><h1>乗務日報 <small>PILOT v2.0 β</small></h1><div class="muted">プロドライバー向け</div><button class="release-link no-print" onclick="releaseDialog.showModal()">リリースノート</button></div>
   <div style="display:flex;gap:8px;align-items:center"><button id="themeBtn" class="theme-toggle no-print" onclick="cycleTheme()" aria-label="表示モード切替" title="表示モード切替">🌓</button><button class="btn light no-print" onclick="newDay()">新しい日</button></div>
 </header>
-<section class="card no-print" style="margin:8px 0"><div id="syncStatus" role="status">端末保存準備中</div><div class="toolbar"><button class="btn light" onclick="retryCloud()">クラウド保存</button><a class="btn light" href="/login">日別履歴・ログイン管理</a></div></section>
+<section class="card no-print" style="margin:8px 0"><div class="account-status"><span class="muted">ログイン中：</span><strong id="accountIdentity"></strong></div><div id="syncStatus" role="status">端末保存準備中</div><div class="toolbar"><button class="btn light" onclick="retryCloud()">クラウド保存</button><a class="btn light" href="/login">日別履歴・ログイン管理</a></div></section>
 
 <div class="top-dock no-print">
   <div class="metric metric-fare"><span>累計売上</span><b id="dockFare">¥0</b></div>
@@ -665,6 +667,7 @@ function applyTypeSelectColor(el){
 }
 
 
+function accountLabel(account){const email=typeof account.email==='string'?account.email.trim():'';const name=[account.user_metadata?.full_name,account.user_metadata?.name].find(v=>typeof v==='string'&&v.trim())?.trim()||'';return name&&email&&name!==email?`${name}（${email}）`:email||name||'アカウント確認不可'}
 function syncText(s){$('syncStatus').textContent=s}
 function save(){
  if(!user||!record)return;
@@ -1050,7 +1053,7 @@ if(window.matchMedia){
 }
 
 applyTheme(localStorage.getItem(THEME_KEY)||'auto');
-async function boot(){try{cloud=await import('/cloud.js');user=await cloud.getUser();cloud.client.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){location.replace('/login')}});const chosen=new URLSearchParams(location.search).get('date');await loadDay(cloud.validDate(chosen)?chosen:localStorage.getItem(cloud.prefix(user.id)+'current')||cloud.today());$('authGate').hidden=true;$('rideApp').style.display='';$('rideNav').style.display='';}catch(e){$('authGate').textContent='乗務記録を開けませんでした。';const a=document.createElement('a');a.href='/login';a.textContent=' ログイン画面へ';$('authGate').append(a);}}
+async function boot(){try{cloud=await import('/cloud.js');user=await cloud.getUser();$('accountIdentity').textContent=accountLabel(user);cloud.client.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||(session?.user&&session.user.id!==user.id)){blocked=true;clearTimeout(timer);$('rideApp').style.display='none';$('rideNav').style.display='none';$('accountIdentity').textContent='';location.replace('/login')}});const chosen=new URLSearchParams(location.search).get('date');await loadDay(cloud.validDate(chosen)?chosen:localStorage.getItem(cloud.prefix(user.id)+'current')||cloud.today());$('authGate').hidden=true;$('rideApp').style.display='';$('rideNav').style.display='';}catch(e){$('authGate').textContent='乗務記録を開けませんでした。';const a=document.createElement('a');a.href='/login';a.textContent=' ログイン画面へ';$('authGate').append(a);}}
 boot();
 $('wakeMode').value=currentWakeMode();
 applyTypeSelectColor($('type'));
