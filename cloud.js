@@ -1,6 +1,14 @@
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0/+esm';
-const client=createClient('https://mjmfyhgqmtghaawuwxgq.supabase.co','sb_publishable_m2yGGTwqV6mzyo1sf5khiQ_ZlCCxg0l',{auth:{experimental:{passkey:true},storageKey:'ridelog-beta-auth'}});
+const projectUrl='https://mjmfyhgqmtghaawuwxgq.supabase.co';
+const publishableKey='sb_publishable_m2yGGTwqV6mzyo1sf5khiQ_ZlCCxg0l';
+const client=createClient(projectUrl,publishableKey,{auth:{experimental:{passkey:true},storageKey:'ridelog-beta-auth'}});
 export {client};
+export async function googleProviderEnabled(){
+ const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),5000);
+ try{const response=await fetch(projectUrl+'/auth/v1/settings',{headers:{apikey:publishableKey},signal:controller.signal});
+ if(!response.ok)return false;const data=await response.json();return data?.external?.google===true;
+ }catch{return false}finally{clearTimeout(timer)}
+}
 export const prefix=u=>'ridelog_v2:'+u+':';
 export const dayKey=(u,d)=>prefix(u)+'day:'+d;
 export const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
