@@ -339,6 +339,7 @@ html[data-theme="dark"] .badge.type-other{background:#9ca3af;color:#17202a}
   #printPreview{position:sticky;top:0;z-index:100;background:#fff;color:#17212b;padding:12px 14px;border-bottom:1px solid #cfd6dd}
   #printPreview .preview-buttons{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   #printPreview .preview-buttons button{border:1px solid #ccd5dc;border-radius:10px;padding:12px 18px;font-size:15px;font-weight:700;cursor:pointer;background:#edf0f3;color:#17212b}
+  #pdfOpen,#pdfDownload{font-size:14px;color:#0866c6;text-decoration:underline}
   #printPreview .preview-buttons .preview-print{background:#0866c6;color:white;border-color:#0866c6}
   #printPreview p{font-size:12px;line-height:1.5;margin:8px 0 0}
   body.preview-standard #printPreviewContent,body.preview-private #printPreviewContent{overflow-x:auto;padding:12px 8px 24px}
@@ -501,10 +502,12 @@ html[data-theme="dark"] .badge.type-other{background:#9ca3af;color:#17202a}
 <section id="printPreview" class="no-print" hidden>
   <div class="preview-buttons">
     <button type="button" onclick="closePrintPreview()">← 戻る</button>
-    <button type="button" class="preview-print" onclick="requestPrint()">PDF・印刷</button>
+    <button id="pdfShare" type="button" class="preview-print" onclick="requestPrint()" disabled>PDF保存・共有</button>
+    <a id="pdfOpen" hidden target="_blank" rel="noopener">PDFを開く</a>
+    <a id="pdfDownload" hidden>ダウンロード</a>
     <strong>日報プレビュー</strong>
   </div>
-  <p>表は横にスクロールできます。印刷が開かない場合はSafariで開き直し、共有メニューの「プリント」をお試しください。</p>
+  <p id="pdfStatus" role="status"></p><p>PDF保存・共有から「プリント」または「ファイルに保存」を選べます。反応しないときは「PDFを開く」かSafariでお試しください。</p>
 </section>
 <div id="printPreviewContent">
 <section id="printSheet" class="print-sheet">
@@ -542,9 +545,9 @@ html[data-theme="dark"] .badge.type-other{background:#9ca3af;color:#17202a}
   <div class="org">日個連東京都営業協同組合 様式参考</div>
   <h1>運 転 日 報</h1>
   <table>
-    <tr><th>年 月 日（曜）</th><td id="prDate" colspan="2"></td><th>天候</th><td id="prWeather"></td><th>事業者名</th><td id="prBusiness" colspan="3"></td></tr>
+    <tr><th>年 月 日（曜）</th><td id="prDate" colspan="2"></td><th>天候</th><td id="prWeather"></td><th>事業者名</th><td id="prBusiness" colspan="5"></td></tr>
     <tr><th>出庫 睡眠時間</th><td id="prSleep" colspan="2"></td><th>アルコール検知器</th><td id="prAlcoholOut">使用</td><th>酒気帯</th><td id="prSakeOut">無</td><th>帰庫 アルコール検知器</th><td id="prAlcoholIn">使用</td><th>酒気帯</th><td id="prSakeIn">無</td></tr>
-    <tr><th>更新期限 免許</th><td id="prLicense" colspan="2"></td><th>車検</th><td id="prInspection" colspan="2"></td><th>メーター検査</th><td id="prMeterInspection" colspan="3"></td></tr>
+    <tr><th>更新期限 免許</th><td id="prLicense" colspan="2"></td><th>車検</th><td id="prInspection" colspan="2"></td><th>メーター検査</th><td id="prMeterInspection" colspan="5"></td></tr>
   </table>
   <table>
     <tr><th></th><th>時：分</th><th>車両メーター走行km</th><th>運賃メーター走行km</th><th>運賃メーター実車km</th><th>営業回数</th><th>燃料消費量</th><th>営業収入</th></tr>
@@ -996,8 +999,10 @@ function openPrintPreview(kind){
   document.body.classList.add('print-'+kind,'preview-'+kind);
   $('printPreview').hidden=false;
   window.scrollTo(0,0);
+  preparePdf(kind);
 }
 function closePrintPreview(){
+  resetPdf();
   document.body.classList.remove('print-standard','print-private','preview-standard','preview-private');
   $('printPreview').hidden=true;
   if(!blocked) window.scrollTo(0,previewScrollY);
@@ -1011,10 +1016,142 @@ function printReport(){
   if(!user||!record||blocked)return;
   renderPrintSheet(); openPrintPreview('standard');
 }
-function requestPrint(){
-  if(!user||!record||blocked)return;
-  try{window.print()}catch(e){alert('印刷画面を開けませんでした。Safariの共有メニューからプリントをお試しください。')}
+
+let pdfUrl='',pdfFile=null;
+function resetPdf(){
+  if(pdfUrl)URL.revokeObjectURL(pdfUrl);
+  pdfUrl='';pdfFile=null;
+  $('pdfOpen').removeAttribute('href');$('pdfOpen').hidden=true;
+  $('pdfDownload').removeAttribute('href');$('pdfDownload').hidden=true;
+  $('pdfStatus').textContent='';
+  $('pdfShare').disabled=true;
 }
+function makePdfBlob(pages){
+  const enc=new TextEncoder(),parts=[],offsets=[0];let length=0;
+  const append=v=>{const a=typeof v==='string'?enc.encode(v):v;parts.push(a);length+=a.length};
+  const object=(id,head,bytes,tail='')=>{offsets[id]=length;append(id+' 0 obj\n'+head);if(bytes)append(bytes);append(tail+'\nendobj\n')};
+  append('%PDF-1.4\n%RideLog\n');
+  object(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  object(2,'<< /Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(3+i*3)+' 0 R').join(' ')+'] >>');
+  pages.forEach((p,i)=>{
+    const id=3+i*3,content='q 595.28 0 0 841.89 0 0 cm /Im0 Do Q\n';
+    object(id,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 '+(id+1)+' 0 R >> >> /Contents '+(id+2)+' 0 R >>');
+    object(id+1,'<< /Type /XObject /Subtype /Image /Width '+p.w+' /Height '+p.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+p.bytes.length+' >>\nstream\n',p.bytes,'\nendstream');
+    object(id+2,'<< /Length '+enc.encode(content).length+' >>\nstream\n',enc.encode(content),'endstream');
+  });
+  const xref=length,n=3+3*pages.length;
+  append('xref\n0 '+n+'\n0000000000 65535 f \n');
+  for(let i=1;i<n;i++)append(String(offsets[i]).padStart(10,'0')+' 00000 n \n');
+  append('trailer\n<< /Size '+n+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');
+  return new Blob(parts,{type:'application/pdf'});
+}
+function renderPdfPages(kind){
+  const priv=kind==='private',sheet=$(priv?'privateReport':'printSheet');
+  const W=620,H=877,M=24,TW=W-2*M,B=H-34,scale=2;
+  const pages=[];let canvas,ctx,y;
+  const font=(size,bold=false)=>ctx.font=(bold?'bold ':'')+size+'px "Hiragino Sans","Yu Gothic","Noto Sans CJK JP",sans-serif';
+  function wrap(text,max,size,bold){
+    font(size,bold);const result=[];
+    for(const para of String(text||'').split('\n')){
+      let line='';
+      for(const ch of para){if(line&&ctx.measureText(line+ch).width>max){result.push(line);line=ch}else line+=ch}
+      result.push(line);
+    }return result;
+  }
+  function finish(){
+    font(9);ctx.fillStyle='#444';ctx.textAlign='right';ctx.fillText(String(pages.length+1),W-M,H-15);ctx.textAlign='left';
+    const str=atob(canvas.toDataURL('image/jpeg',0.93).split(',')[1]);
+    pages.push({w:canvas.width,h:canvas.height,bytes:Uint8Array.from(str,c=>c.charCodeAt(0))});
+    canvas.width=1;canvas.height=1;
+  }
+  function next(){
+    if(canvas)finish();
+    canvas=document.createElement('canvas');canvas.width=W*scale;canvas.height=H*scale;
+    ctx=canvas.getContext('2d');ctx.scale(scale,scale);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.fillStyle='#111';ctx.textBaseline='top';ctx.textAlign='center';
+    font(20,true);ctx.fillText(priv?'運 転 日 報':'RideLog 乗務日報',W/2,M);
+    ctx.textAlign='left';y=M+30;
+    if(pages.length){font(10);ctx.fillText(($('pDate').textContent||state.meta.date||'')+'　続き',M,y);y+=17}
+    else if(priv){font(9);ctx.fillText(sheet.querySelector('.org').textContent,M,y);y+=15}
+  }
+  function plan(rows,weights,size,minHeight){
+    const slots=[],cells=[],heights=rows.map(()=>minHeight);let cols=0;
+    rows.forEach((r,ri)=>{
+      slots[ri]??=[];let c=0;
+      for(const el of r.cells){
+        while(slots[ri][c])c++;
+        const cs=el.colSpan||1,rs=Math.min(el.rowSpan||1,rows.length-ri);
+        for(let rr=ri;rr<ri+rs;rr++){slots[rr]??=[];for(let cc=c;cc<c+cs;cc++)slots[rr][cc]=true}
+        cells.push({r:ri,c,cs,rs,txt:el.textContent.trim(),bold:el.tagName==='TH'});c+=cs;cols=Math.max(cols,c);
+      }
+    });
+    const ww=weights&&weights.length===cols?weights:Array(cols).fill(1),sum=ww.reduce((a,b)=>a+b,0),xs=[0];ww.forEach(v=>xs.push(xs.at(-1)+v*TW/sum));
+    const lh=size+3;
+    for(const c of cells){c.x=xs[c.c];c.w=xs[c.c+c.cs]-c.x;c.lines=wrap(c.txt,c.w-8,size,c.bold);const need=c.lines.length*lh+7;if(c.rs===1)heights[c.r]=Math.max(heights[c.r],need)}
+    for(const c of cells){const h=heights.slice(c.r,c.r+c.rs).reduce((a,b)=>a+b,0),need=c.lines.length*lh+7;if(h<need)heights[c.r+c.rs-1]+=need-h}
+    return{cells,heights,size,lh};
+  }
+  function drawCell(c,top,h,sz,lh,lines=c.lines){
+    ctx.fillStyle=c.bold?'#eee':'#fff';ctx.fillRect(M+c.x,top,c.w,h);
+    ctx.strokeStyle='#222';ctx.lineWidth=.6;ctx.strokeRect(M+c.x,top,c.w,h);
+    ctx.fillStyle='#111';font(sz,c.bold);
+    lines.forEach((line,i)=>ctx.fillText(line,M+c.x+4,top+4+i*lh));
+  }
+  function tableBlock(table){
+    const p=plan(Array.from(table.rows),!priv&&table.classList.contains("print-meta")?[.75,1.4,.85,1,.85,1.15,.85,.9,.85,.9]:null,priv?9:10,priv?17:21);
+    const hh=p.heights.reduce((a,b)=>a+b,0);
+    if(y+hh>B)next();
+    const ys=[y];p.heights.forEach(v=>ys.push(ys.at(-1)+v));
+    for(const c of p.cells)drawCell(c,ys[c.r],ys[c.r+c.rs]-ys[c.r],p.size,p.lh);
+    y+=hh;
+  }
+  next();
+  const tables=[...sheet.querySelectorAll('table')],log=tables.pop();
+  tables.forEach(tableBlock);
+  const logWeights=priv?[.60,.65,1.3,1.3,.9,1,1.7]:[.55,1,.95,1.45,.95,1.45,.55,1,1.1];
+  const logRows=Array.from(log.rows),minHeight=priv?21:23;
+  const header=plan([logRows[0]],logWeights,priv?9:10,minHeight),hh=header.heights[0];
+  function drawHeader(){for(const c of header.cells)drawCell(c,y,hh,header.size,header.lh);y+=hh}
+  if(y+hh+minHeight>B)next();drawHeader();
+  for(const row of logRows.slice(1)){
+    const p=plan([row],logWeights,priv?9:10,minHeight);
+    let offset=0,n=Math.max(...p.cells.map(c=>c.lines.length));
+    while(offset<n){
+      let fit=Math.floor((B-y-7)/p.lh);
+      if(fit<1|| (offset===0&&p.heights[0]<=B-M-60-hh&&y+p.heights[0]>B)){next();drawHeader();fit=Math.floor((B-y-7)/p.lh)}
+      const chunk=Math.min(n-offset,fit),h=Math.max(minHeight,chunk*p.lh+7);
+      if(y+h>B){next();drawHeader();continue}
+      for(const c of p.cells)drawCell(c,y,h,p.size,p.lh,c.lines.slice(offset,offset+chunk));
+      y+=h;offset+=chunk;
+    }
+  }
+  const footer=sheet.querySelector('.print-footer');
+  if(footer){
+    const lines=[...footer.children].flatMap(el=>wrap(el.textContent,TW,9,false));
+    if(y+lines.length*13+8>B)next();
+    y+=6;font(9);ctx.fillStyle='#111';for(const line of lines){ctx.fillText(line,M,y);y+=13}
+  }
+  finish();return pages;
+}
+function preparePdf(kind){
+  resetPdf();
+  try{
+    const blob=makePdfBlob(renderPdfPages(kind));
+    const filename='RideLog_'+(state.meta.date||'report')+(kind==='private'?'_個人日報':'_乗務日報')+'.pdf';
+    pdfFile=new File([blob],filename,{type:'application/pdf'});
+    pdfUrl=URL.createObjectURL(pdfFile);
+    $('pdfOpen').href=pdfUrl;$('pdfOpen').hidden=false;
+    $('pdfDownload').href=pdfUrl;$('pdfDownload').download=filename;$('pdfDownload').hidden=false;
+    $('pdfShare').disabled=false;$('pdfStatus').textContent='PDF作成済み。保存・共有できます。';
+  }catch(e){$('pdfStatus').textContent='PDFの作成に失敗しました。Safariで開き直してください。';console.error(e)}
+}
+async function requestPrint(){
+  if(!user||!record||blocked||!pdfFile)return;
+  try{
+    if(navigator.share&&navigator.canShare?.({files:[pdfFile]})){await navigator.share({files:[pdfFile],title:'RideLog 乗務日報'});return}
+  }catch(e){if(e?.name==='AbortError')return}
+  $('pdfOpen').click();
+}
+
 window.addEventListener('beforeprint',()=>{
   if(!user||!record||blocked)return;
   if(document.body.classList.contains('print-private'))renderPrivateReport();
