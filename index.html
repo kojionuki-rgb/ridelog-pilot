@@ -534,7 +534,7 @@ html[data-theme="dark"] .badge.type-other{background:#4b5563;color:#fff}
   </table>
 </section>
 
-<nav class="bottom no-print">
+<nav id="rideNav" class="bottom no-print" style="display:none">
   <button class="nav active" onclick="window.scrollTo({top:0,behavior:'smooth'})">ホーム</button>
   <button class="nav" onclick="document.getElementById('entry').scrollIntoView({behavior:'smooth'})">入力</button>
   <button class="nav" onclick="document.getElementById('tripList').scrollIntoView({behavior:'smooth'})">履歴</button>
@@ -692,13 +692,14 @@ async function retryCloud(){
 }
 async function loadDay(d){
  day=d;blocked=false;let r=cloud.readLocal(user.id,d);
- if(!r){try{const remote=await cloud.fetchDay(user.id,d);if(remote)r={payload:remote.payload,rev:remote.updated_at,dirty:false}}catch(e){throw Error('乗務日を取得できません。通信を確認してください。')}}
+ let refreshFailed=false;
+ if(!r||!r.dirty){try{const remote=await cloud.fetchDay(user.id,d);if(remote)r={payload:remote.payload,rev:remote.updated_at,dirty:false}}catch(e){if(!r)throw Error('乗務日を取得できません。通信を確認してください。');refreshFailed=true}}
  if(!r)r={payload:{meta:{date:d,driver:'',car:'',weather:'晴れ',goal:''},trips:[],active:null},rev:null,dirty:false};
  record=r;state=clone(r.payload);writeMeta();
  if(state.active){$('type').value=state.active.type||'Uber';$('pax').value=state.active.pax||1;$('pickup').value=state.active.pickup||''}
  else{['pickup','dropoff','fare','toll','note'].forEach(id=>$(id).value='');$('type').value='Uber';$('pax').value='1'}
  cloud.writeLocal(user.id,d,record);render();applyTypeSelectColor($('type'));syncWakeLock();
- syncText(record.dirty?'端末保存済み・未同期':record.rev?'クラウド保存済み':'新しい乗務日');
+ syncText(record.dirty?'端末保存済み・未同期':refreshFailed?'端末保存済み・クラウド最新状態を確認できません':record.rev?'クラウド保存済み':'新しい乗務日');
  if(record.dirty)retryCloud();
 }
 async function changeDay(d){
@@ -1049,7 +1050,7 @@ if(window.matchMedia){
 }
 
 applyTheme(localStorage.getItem(THEME_KEY)||'auto');
-async function boot(){try{cloud=await import('/cloud.js');user=await cloud.getUser();cloud.client.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){location.replace('/login')}});const chosen=new URLSearchParams(location.search).get('date');await loadDay(cloud.validDate(chosen)?chosen:localStorage.getItem(cloud.prefix(user.id)+'current')||cloud.today());$('authGate').hidden=true;$('rideApp').style.display='';}catch(e){$('authGate').textContent='乗務記録を開けませんでした。';const a=document.createElement('a');a.href='/login';a.textContent=' ログイン画面へ';$('authGate').append(a);}}
+async function boot(){try{cloud=await import('/cloud.js');user=await cloud.getUser();cloud.client.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){location.replace('/login')}});const chosen=new URLSearchParams(location.search).get('date');await loadDay(cloud.validDate(chosen)?chosen:localStorage.getItem(cloud.prefix(user.id)+'current')||cloud.today());$('authGate').hidden=true;$('rideApp').style.display='';$('rideNav').style.display='';}catch(e){$('authGate').textContent='乗務記録を開けませんでした。';const a=document.createElement('a');a.href='/login';a.textContent=' ログイン画面へ';$('authGate').append(a);}}
 boot();
 $('wakeMode').value=currentWakeMode();
 applyTypeSelectColor($('type'));
