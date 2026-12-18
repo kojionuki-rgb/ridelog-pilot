@@ -170,22 +170,22 @@ dialog::backdrop{background:rgba(0,0,0,.42)}
 /* v1.1: 乗車種別カラー */
 .badge.type-uber{background:#111;color:#fff}
 .badge.type-go{background:#1565c0;color:#fff}
-.badge.type-tokyo-radio{background:#795548;color:#fff}
+.badge.type-tokyo-radio{background:#16a34a;color:#fff}
 .badge.type-didi{background:#f57c00;color:#fff}
 .badge.type-hand{background:#7b2cbf;color:#fff}
 .badge.type-airport{background:#38bdf8;color:#071923}
 .badge.type-hotel{background:#f4c542;color:#111}
 
-.badge.type-station{background:#16a34a;color:#fff}
-select.type-station{background:#16a34a;color:#fff}
-html[data-theme="dark"] select.type-station{background:#16a34a;color:#fff;border-color:#4ade80}
-html[data-theme="dark"] .badge.type-station{background:#16a34a;color:#fff}
+.badge.type-station{background:#795548;color:#fff}
+select.type-station{background:#795548;color:#fff}
+html[data-theme="dark"] select.type-station{background:#795548;color:#fff;border-color:#bcaaa4}
+html[data-theme="dark"] .badge.type-station{background:#795548;color:#fff}
 
 .badge.type-hire{background:#546e7a;color:#fff}
 .badge.type-other{background:#6b7280;color:#fff}
 select.type-uber{background:#111;color:#fff}
 select.type-go{background:#1565c0;color:#fff}
-select.type-tokyo-radio{background:#795548;color:#fff}
+select.type-tokyo-radio{background:#16a34a;color:#fff}
 select.type-didi{background:#f57c00;color:#fff}
 select.type-hand{background:#7b2cbf;color:#fff}
 select.type-airport{background:#38bdf8;color:#071923}
@@ -195,7 +195,7 @@ select.type-hire{background:#546e7a;color:#fff}
 /* v1.1: ナイトモードでも乗車種別カラーを維持 */
 html[data-theme="dark"] select.type-uber{background:#111;color:#fff;border-color:#3f4852}
 html[data-theme="dark"] select.type-go{background:#1565c0;color:#fff;border-color:#4f8bd8}
-html[data-theme="dark"] select.type-tokyo-radio{background:#795548;color:#fff;border-color:#bcaaa4}
+html[data-theme="dark"] select.type-tokyo-radio{background:#16a34a;color:#fff;border-color:#4ade80}
 html[data-theme="dark"] select.type-didi{background:#f57c00;color:#fff;border-color:#ff9b3d}
 html[data-theme="dark"] select.type-hand{background:#7b2cbf;color:#fff;border-color:#9a55d0}
 html[data-theme="dark"] select.type-airport{background:#38bdf8;color:#071923;border-color:#7dd3fc}
@@ -205,7 +205,7 @@ html[data-theme="dark"] select.type-other{background:#4b5563;color:#fff;border-c
 
 html[data-theme="dark"] .badge.type-uber{background:#111;color:#fff}
 html[data-theme="dark"] .badge.type-go{background:#1565c0;color:#fff}
-html[data-theme="dark"] .badge.type-tokyo-radio{background:#795548;color:#fff}
+html[data-theme="dark"] .badge.type-tokyo-radio{background:#16a34a;color:#fff}
 html[data-theme="dark"] .badge.type-didi{background:#f57c00;color:#fff}
 html[data-theme="dark"] .badge.type-hand{background:#7b2cbf;color:#fff}
 html[data-theme="dark"] .badge.type-airport{background:#38bdf8;color:#071923}
@@ -453,7 +453,7 @@ html[data-theme="dark"] .badge.type-other{background:#4b5563;color:#fff}
     <h2>乗車入力</h2>
     <div id="status" class="status">待機中</div>
     <div class="form">
-      <div class="field"><label>乗車種別</label><select id="type" onchange="applyTypeSelectColor(this);save()"><option value="Uber">⬛ Uber</option><option value="手上げ">🟪 手上げ</option><option value="駅、乗り場">🟩 駅、乗り場</option><option value="ホテル">🟨 ホテル</option><option value="空港">🟦 空港</option><option value="GO">🟦 GO</option><option value="東京無線">🟫 東京無線</option><option value="DiDi">🟧 DiDi</option><option value="ハイヤー">⬜ ハイヤー</option><option value="その他">◼︎ その他</option></select></div>
+      <div class="field"><label>乗車種別</label><select id="type" onchange="applyTypeSelectColor(this);save()"><option value="Uber">⬛ Uber</option><option value="手上げ">🟪 手上げ</option><option value="駅、乗り場">🟫 駅、乗り場</option><option value="ホテル">🟨 ホテル</option><option value="空港">🟦 空港</option><option value="GO">🟦 GO</option><option value="東京無線">🟩 東京無線</option><option value="DiDi">🟧 DiDi</option><option value="ハイヤー">⬜ ハイヤー</option><option value="その他">◼︎ その他</option></select></div>
       <div class="field"><label>人数</label><select id="pax"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
       <div class="field full"><label>乗車地</label><input id="pickup" placeholder="例：高円寺"></div>
       <div class="field full"><label>降車地</label><input id="dropoff" placeholder="例：丸の内"></div>
@@ -600,7 +600,7 @@ html[data-theme="dark"] .badge.type-other{background:#4b5563;color:#fff}
   <div class="form">
     <div class="field"><label>乗車種別</label>
       <select id="iType" onchange="applyTypeSelectColor(this)">
-        <option value="Uber">⬛ Uber</option><option value="手上げ">🟪 手上げ</option><option value="駅、乗り場">🟩 駅、乗り場</option><option value="ホテル">🟨 ホテル</option><option value="空港">🟦 空港</option><option value="GO">🟦 GO</option><option value="東京無線">🟫 東京無線</option><option value="DiDi">🟧 DiDi</option><option value="ハイヤー">⬜ ハイヤー</option><option value="その他">◼︎ その他</option>
+        <option value="Uber">⬛ Uber</option><option value="手上げ">🟪 手上げ</option><option value="駅、乗り場">🟫 駅、乗り場</option><option value="ホテル">🟨 ホテル</option><option value="空港">🟦 空港</option><option value="GO">🟦 GO</option><option value="東京無線">🟩 東京無線</option><option value="DiDi">🟧 DiDi</option><option value="ハイヤー">⬜ ハイヤー</option><option value="その他">◼︎ その他</option>
       </select>
     </div>
     <div class="field"><label>人数</label><select id="iPax"><option value="1">1名</option><option value="2">2名</option><option value="3">3名</option><option value="4">4名</option><option value="5">5名</option><option value="6">6名</option><option value="7">7名</option><option value="8">8名</option></select></div>
@@ -627,7 +627,7 @@ html[data-theme="dark"] .badge.type-other{background:#4b5563;color:#fff}
     <div class="field full"><label>降車地</label><input id="eDropoff" autocomplete="off"></div>
     <div class="field"><label>乗車種別</label>
       <select id="eType" onchange="applyTypeSelectColor(this)">
-        <option value="Uber">⬛ Uber</option><option value="手上げ">🟪 手上げ</option><option value="駅、乗り場">🟩 駅、乗り場</option><option value="ホテル">🟨 ホテル</option><option value="空港">🟦 空港</option><option value="GO">🟦 GO</option><option value="東京無線">🟫 東京無線</option><option value="DiDi">🟧 DiDi</option><option value="ハイヤー">⬜ ハイヤー</option><option value="その他">◼︎ その他</option>
+        <option value="Uber">⬛ Uber</option><option value="手上げ">🟪 手上げ</option><option value="駅、乗り場">🟫 駅、乗り場</option><option value="ホテル">🟨 ホテル</option><option value="空港">🟦 空港</option><option value="GO">🟦 GO</option><option value="東京無線">🟩 東京無線</option><option value="DiDi">🟧 DiDi</option><option value="ハイヤー">⬜ ハイヤー</option><option value="その他">◼︎ その他</option>
       </select>
     </div>
     <div class="field"><label>人数</label><select id="ePax"><option value="1">1名</option><option value="2">2名</option><option value="3">3名</option><option value="4">4名</option><option value="5">5名</option><option value="6">6名</option><option value="7">7名</option><option value="8">8名</option></select></div>
